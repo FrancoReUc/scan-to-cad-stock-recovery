@@ -11,9 +11,11 @@ venv/
 *.pem
 *.key
 
-# Generated / heavy outputs (regenerate with scripts in README)
+# HTML viewers & reports — local only (regenerate on your machine)
+*.html
+
+# Generated / heavy outputs
 out/isaac_scan/
-out/*.html
 out/*.log
 out/*.pid
 out/cloud_*.ply

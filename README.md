@@ -1,91 +1,139 @@
-# Stock Recovery PoC — CAD, wear synthesis & 3D scan alignment
+# Scan-to-CAD Stock Recovery
 
-Proof of concept for **recovering new parts from worn tooling stock**.
+**Recover usable manufacturing stock from worn tooling** by combining nominal CAD geometry with a real 3D scan of what metal is still left.
 
-Given a nominal CAD (with mounting **Bohrungen**) and a 3D scan of the worn envelope, the pipeline aligns scan → CAD using hole datums and estimates where a new part still fits inside the scrap.
+Built as a research proof of concept.
+
+---
+
+## The problem
+
+A worn tool or fixture still holds value as scrap — but only if you know **exactly how much material remains** and where mounting features still hold.
+
+This pipeline answers:
+
+1. **Where is the scan relative to the CAD?** (alignment)
+2. **What envelope of material still exists?** (worn stock)
+3. **Can a new part fit inside that scrap** without colliding with mounting holes?
 
 ```
-  CAD (nominal + holes)          Scan (worn surface)
-         │                                │
-         └──────── datum alignment ───────┘
-                         │
-              place new Teil ⊂ scrap
-              clear of Bohrungen
+   Nominal CAD                    3D scan (worn)
+   + Bohrungen datums             + noisy point cloud
+            \                         /
+             \   datum-first align  /
+              v                     v
+         ┌─────────────────────────────┐
+         │  Worn envelope in CAD frame │
+         │  → placement search         │
+         └─────────────────────────────┘
 ```
 
-## What this repo does
+---
 
-| Stage | Script | Output |
-|-------|--------|--------|
-| CAD + worn STLs | `pipeline.py`, `build_cad_compare.py` | `out/01_original_cad.stl`, `out/02_worn_stock.stl` |
-| Wear presets viewer | `build_cad_compare.py` | `out/CAD_COMPARE.html` |
-| Synthetic scan loop | `run_synthetic_loop.py` | alignment metrics, clouds |
-| Isaac Sim scan | `isaac_scan_worn.py` | dense point cloud (see `ISAAC_SCAN.md`) |
-| Reports | `build_reports.py` | HTML reports in `out/` |
+## What’s in this repo
+
+| Component | Description |
+|-----------|-------------|
+| **`pipeline.py`** | CAD geometry, synthetic wear, alignment, placement search |
+| **`build_cad_compare.py`** | Generates worn STLs + a local HTML compare viewer |
+| **`run_synthetic_loop.py`** | End-to-end benchmark with synthetic scan + metrics |
+| **`isaac_scan_worn.py`** | 360° depth scan in Isaac Sim (optional) |
+| **`WEAR_SYNTHESIS.md`** | How worn stock is synthesised (Kanten, faces, holes) |
+| **`ISAAC_SCAN.md`** | Isaac Sim scan setup |
+| **`out/*.stl`** | Demo artefacts (original CAD, worn stock, Bohrungen) |
+
+> **Note:** Rich HTML viewers and pipeline reports are **generated locally** and are **not** part of this repository. Clone the code, run the scripts, and build them on your machine if needed.
+
+---
 
 ## Quick start
 
 ```bash
-cd poc_stock_recovery
-pip install numpy scipy trimesh matplotlib manifold3d
+pip install -r requirements.txt
 
-# Full pipeline demo
+# Run full synthetic demo (STLs, metrics, plots)
 python3 pipeline.py
 
-# Regenerate CAD vs worn viewer (4 wear presets embedded)
+# Regenerate worn variants + local compare viewer
 python3 build_cad_compare.py
-
-# Open locally
-xdg-open out/CAD_COMPARE.html
+# → opens out/CAD_COMPARE.html locally (gitignored)
 ```
+
+**Requirements:** Python 3.10+, `numpy`, `scipy`, `trimesh`, `matplotlib`, **`manifold3d`** (boolean geometry).
+
+---
+
+## CAD model
+
+Stand-in tooling geometry:
+
+- **Plate** 80 × 40 × 28 mm with **4 real through-holes** (Bohrungen) — boolean cut, not fake overlays
+- **Shank** Ø16 mm welded to the plate
+- Asymmetric hole pattern breaks 180° alignment ambiguity
+
+Mounting holes stay **datum features**: alignment trusts them even when functional faces are worn.
+
+---
 
 ## Wear synthesis
 
-Synthetic worn stock stays **the same part** at a glance — not a different geometry.
+`make_worn_stock(preset=…)` produces realistic **same-part** wear — not a different shape.
 
-- **Real through-holes** (boolean cut, not overlay)
-- **Plate wear** — face scallops, Kanten, corner chunk
-- **Hole wear** — partial asymmetric arcs (not uniform rings)
-- **Protected** — hole axis, shank junction, mounting base
+| Preset | Character |
+|--------|-----------|
+| `kanten` | Default — plate faces, Kanten, corner chunk, partial hole wear |
+| `light` | Subtle face + edge wear |
+| `corner_stone` | Large irregular corner break |
+| `mixed` | Everything combined |
 
-Presets: `kanten`, `light`, `corner_stone`, `mixed`
+Features:
 
-Details → [`WEAR_SYNTHESIS.md`](WEAR_SYNTHESIS.md)  
-Plain-language overview (ES) → [`EN_PALABRAS_SIMPLES.md`](EN_PALABRAS_SIMPLES.md)
+- Face scallops on outer plate surfaces
+- Patchy Kanten (not every edge)
+- Asymmetric hole rim wear (partial arcs — **not** uniform rings)
+- Protected zones: hole axis, shank junction, mounting base
 
-## Alignment approach
+See [`WEAR_SYNTHESIS.md`](WEAR_SYNTHESIS.md) for parameters and presets.
 
-1. Coarse alignment from **Bohrungen centers** (permutation over 4 holes)
-2. Robust trimmed ICP with heavy datum weight
-3. Point-to-plane refinement on trusted band
+---
 
-Upgrade notes → [`ALIGNMENT_UPGRADE_PLAN.md`](ALIGNMENT_UPGRADE_PLAN.md)
+## Alignment
 
-## Project layout
+Synthetic and real scans are registered to CAD in three stages:
+
+1. **Coarse** — Bohrungen center matching (all permutations tested)
+2. **Robust ICP** — trimmed surface correspondences + heavy datum weight on holes
+3. **Refine** — point-to-plane ICP on a trusted height band
+
+Metrics: surface RMSE, hole-axis RMSE, pose error (synthetic ground truth).
+
+Details: [`ALIGNMENT_UPGRADE_PLAN.md`](ALIGNMENT_UPGRADE_PLAN.md)
+
+---
+
+## Project structure
 
 ```
-poc_stock_recovery/
-├── pipeline.py              # geometry, wear, alignment, placement
-├── build_cad_compare.py     # side-by-side HTML viewer
-├── build_reports.py         # report HTML generation
-├── run_synthetic_loop.py    # end-to-end synthetic benchmark
-├── isaac_scan_worn.py       # Isaac Sim 360° scan
+├── pipeline.py                 # core geometry + alignment
+├── build_cad_compare.py        # STL export + local viewer build
+├── build_reports.py            # local HTML reports (templates stay local)
+├── run_synthetic_loop.py       # benchmark loop
+├── isaac_scan_worn.py          # Isaac Sim scanner
+├── benchmark_wear_mask.py      # wear-region experiments
+├── requirements.txt
 ├── WEAR_SYNTHESIS.md
 ├── ISAAC_SCAN.md
-└── out/                     # generated (partially gitignored)
+├── EN_PALABRAS_SIMPLES.md      # plain-language overview (ES)
+└── out/                        # generated STLs & JSON (partially tracked)
 ```
 
-## Dependencies
-
-- **Python 3.10+**
-- `numpy`, `scipy`, `trimesh`, `matplotlib`
-- **`manifold3d`** — boolean wear & hole cutting
-- Isaac Sim (optional) — realistic depth scan
+---
 
 ## Author
 
-Franco Requejo  
-Abteilung Automatisierte Fertigungsplanung
+**Franco Requejo**  
+
+---
 
 ## License
 
