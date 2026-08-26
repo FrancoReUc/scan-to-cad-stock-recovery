@@ -123,7 +123,6 @@ Details: [`ALIGNMENT_UPGRADE_PLAN.md`](ALIGNMENT_UPGRADE_PLAN.md)
 ├── requirements.txt
 ├── WEAR_SYNTHESIS.md
 ├── ISAAC_SCAN.md
-├── EN_PALABRAS_SIMPLES.md      # plain-language overview (ES)
 └── out/                        # generated STLs & JSON (partially tracked)
 ```
 
