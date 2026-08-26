@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Generated / heavy outputs (regenerate with scripts in README)
+out/isaac_scan/
+out/*.html
+out/*.log
+out/*.pid
+out/cloud_*.ply
+out/cloud_*.asc
+out/*.obj
+out/isaac_scan_run*.log
+
+# Keep demo artifacts
+!out/*.stl
+!out/*.json
+!out/*.png

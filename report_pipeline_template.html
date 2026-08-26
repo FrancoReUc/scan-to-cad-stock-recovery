@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Stock Recovery · Scan↔CAD Alignment Report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;500;600&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0b0d10;
+    --bg-2: #12161c;
+    --panel: #161b22;
+    --ink: #e8edf2;
+    --muted: #8b97a8;
+    --steel: #6b7c8f;
+    --amber: #e8a317;
+    --amber-dim: #a8740f;
+    --cyan: #3ecfcf;
+    --red: #ff5c4d;
+    --green: #4ad295;
+    --line: rgba(232, 237, 242, 0.08);
+    --glow: rgba(232, 163, 23, 0.35);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: "Outfit", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.55;
+    overflow-x: hidden;
+  }
+
+  /* Atmosphere */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    background:
+      radial-gradient(ellipse 80% 50% at 10% -10%, rgba(232,163,23,0.12), transparent 55%),
+      radial-gradient(ellipse 60% 40% at 90% 20%, rgba(62,207,207,0.08), transparent 50%),
+      linear-gradient(180deg, #0b0d10 0%, #0e1218 40%, #0b0d10 100%);
+  }
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    opacity: 0.04;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.6) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.6) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+  }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px 80px; }
+
+  /* ——— HERO ——— */
+  .hero {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 40px;
+    align-items: center;
+    padding: 48px 0 32px;
+    position: relative;
+  }
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; min-height: auto; padding-top: 32px; }
+  }
+
+  .brand {
+    font-family: "Bebas Neue", sans-serif;
+    font-size: clamp(4.2rem, 9vw, 7rem);
+    letter-spacing: 0.04em;
+    line-height: 0.92;
+    color: var(--ink);
+  }
+  .brand span { color: var(--amber); display: block; }
+  .hero-kicker {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.78rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--amber);
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .hero-kicker::before {
+    content: "";
+    width: 28px; height: 2px;
+    background: var(--amber);
+  }
+  .hero-lead {
+    margin-top: 22px;
+    font-size: 1.15rem;
+    color: var(--muted);
+    max-width: 36ch;
+    font-weight: 300;
+  }
+  .hero-cta {
+    margin-top: 32px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px;
+    border-radius: 2px;
+    font-weight: 600;
+    font-size: 0.92rem;
+    text-decoration: none;
+    border: 1px solid transparent;
+    transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+  }
+  .btn-primary {
+    background: var(--amber);
+    color: #111;
+    box-shadow: 0 0 0 0 var(--glow);
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 28px var(--glow);
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--ink);
+    border-color: var(--line);
+  }
+  .btn-ghost:hover { border-color: var(--steel); }
+
+  .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 40px;
+  }
+  .stat {
+    background: rgba(22, 27, 34, 0.7);
+    border: 1px solid var(--line);
+    padding: 14px 12px;
+    backdrop-filter: blur(8px);
+  }
+  .stat b {
+    display: block;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 1.35rem;
+    color: var(--cyan);
+  }
+  .stat span {
+    font-size: 0.72rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* ——— STAGE VIEWER ——— */
+  .viewer-shell {
+    position: relative;
+    background: linear-gradient(160deg, #141a22 0%, #0c1015 100%);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    overflow: hidden;
+    min-height: 460px;
+    box-shadow:
+      0 0 0 1px rgba(232,163,23,0.08),
+      0 40px 80px rgba(0,0,0,0.45);
+    animation: floatIn 0.9s ease-out both;
+  }
+  @keyframes floatIn {
+    from { opacity: 0; transform: translateY(24px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+  }
+  #stage3d {
+    width: 100%;
+    height: 460px;
+    display: block;
+    cursor: grab;
+  }
+  #stage3d:active { cursor: grabbing; }
+
+  .viewer-hud {
+    position: absolute;
+    left: 14px; right: 14px; bottom: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    pointer-events: none;
+  }
+  .viewer-hud > * { pointer-events: auto; }
+  .stage-label {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--amber);
+    background: rgba(11,13,16,0.75);
+    padding: 8px 12px;
+    border-left: 3px solid var(--amber);
+    width: fit-content;
+    backdrop-filter: blur(6px);
+  }
+  .stage-nav {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .stage-btn {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    padding: 8px 10px;
+    background: rgba(11,13,16,0.8);
+    border: 1px solid var(--line);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .stage-btn:hover { color: var(--ink); border-color: var(--steel); }
+  .stage-btn.active {
+    color: #111;
+    background: var(--amber);
+    border-color: var(--amber);
+  }
+  .viewer-hint {
+    position: absolute;
+    top: 12px; right: 12px;
+    font-size: 0.7rem;
+    color: var(--muted);
+    font-family: "IBM Plex Mono", monospace;
+    background: rgba(11,13,16,0.65);
+    padding: 6px 10px;
+  }
+
+  /* ——— SECTIONS ——— */
+  section { padding: 72px 0 0; }
+  .sec-head {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .sec-num {
+    font-family: "Bebas Neue", sans-serif;
+    font-size: 3rem;
+    color: var(--amber);
+    line-height: 1;
+    opacity: 0.85;
+  }
+  .sec-title {
+    font-family: "Bebas Neue", sans-serif;
+    font-size: clamp(2rem, 4vw, 2.8rem);
+    letter-spacing: 0.03em;
+  }
+  .sec-sub {
+    color: var(--muted);
+    max-width: 62ch;
+    margin-bottom: 28px;
+  }
+
+  /* Pipeline flow */
+  .flow {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 0;
+    position: relative;
+    margin: 20px 0 40px;
+  }
+  @media (max-width: 900px) {
+    .flow { grid-template-columns: 1fr 1fr; gap: 16px; }
+  }
+  .flow-step {
+    position: relative;
+    padding: 18px 14px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    min-height: 150px;
+    transition: border-color 0.25s, transform 0.25s;
+  }
+  .flow-step:hover {
+    border-color: rgba(232,163,23,0.45);
+    transform: translateY(-3px);
+  }
+  .flow-step:not(:last-child)::after {
+    content: "→";
+    position: absolute;
+    right: -10px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 2;
+    width: 20px; height: 20px;
+    display: grid; place-items: center;
+    background: var(--bg);
+    color: var(--amber);
+    font-weight: 700;
+    font-size: 1.1rem;
+  }
+  @media (max-width: 900px) {
+    .flow-step:not(:last-child)::after { display: none; }
+  }
+  .flow-ico {
+    width: 36px; height: 36px;
+    margin-bottom: 12px;
+    color: var(--cyan);
+  }
+  .flow-step h3 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .flow-step p {
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .flow-tag {
+    display: inline-block;
+    margin-top: 10px;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    color: var(--amber);
+  }
+
+  /* Cards / metrics */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 800px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 22px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--amber), transparent 70%);
+  }
+  .card h3 {
+    font-size: 1.05rem;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .card p, .card li { color: var(--muted); font-size: 0.92rem; }
+  .card ul { padding-left: 1.1em; margin-top: 8px; }
+  .card li { margin: 4px 0; }
+
+  .metric-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin: 20px 0;
+  }
+  @media (max-width: 800px) { .metric-row { grid-template-columns: 1fr 1fr; } }
+  .metric {
+    background: linear-gradient(180deg, #1a212b, #12171e);
+    border: 1px solid var(--line);
+    padding: 18px 14px;
+    text-align: center;
+  }
+  .metric .val {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 1.55rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .metric .val.good { color: var(--green); }
+  .metric .val.warn { color: var(--amber); }
+  .metric .val.bad { color: var(--red); }
+  .metric .lbl {
+    margin-top: 6px;
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* Comparison table */
+  .cmp {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    margin-top: 12px;
+  }
+  .cmp th, .cmp td {
+    padding: 12px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+  }
+  .cmp th {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .cmp td:nth-child(n+2) {
+    font-family: "IBM Plex Mono", monospace;
+  }
+  .cmp tr:hover td { background: rgba(255,255,255,0.02); }
+
+  /* Arrow diagram */
+  .why-diagram {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    margin: 28px 0;
+    flex-wrap: wrap;
+  }
+  .why-box {
+    flex: 1;
+    min-width: 200px;
+    padding: 22px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+  }
+  .why-box.cad { border-top: 3px solid var(--cyan); }
+  .why-box.scan { border-top: 3px solid var(--amber); }
+  .why-box.out { border-top: 3px solid var(--green); }
+  .why-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    color: var(--amber);
+    font-size: 1.6rem;
+    font-weight: 700;
+  }
+  @media (max-width: 700px) {
+    .why-arrow { width: 100%; height: 32px; transform: rotate(90deg); }
+  }
+  .why-box h4 {
+    font-size: 0.95rem;
+    margin: 8px 0 6px;
+  }
+  .why-box p { font-size: 0.82rem; color: var(--muted); }
+
+  /* Error explanation */
+  .error-stack {
+    display: grid;
+    gap: 14px;
+  }
+  .error-item {
+    display: grid;
+    grid-template-columns: 56px 1fr;
+    gap: 14px;
+    align-items: start;
+    padding: 16px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+  }
+  .error-ico {
+    width: 56px; height: 56px;
+    display: grid; place-items: center;
+    background: rgba(232,163,23,0.1);
+    border: 1px solid rgba(232,163,23,0.25);
+    color: var(--amber);
+  }
+  .error-item h4 { font-size: 0.98rem; margin-bottom: 4px; }
+  .error-item p { font-size: 0.85rem; color: var(--muted); }
+  .error-item code {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.78rem;
+    color: var(--cyan);
+    background: rgba(62,207,207,0.08);
+    padding: 1px 6px;
+  }
+
+  /* Roadmap */
+  .roadmap {
+    position: relative;
+    padding-left: 28px;
+    border-left: 2px solid rgba(232,163,23,0.35);
+    margin-top: 12px;
+  }
+  .road-item {
+    position: relative;
+    padding: 0 0 28px 20px;
+  }
+  .road-item::before {
+    content: "";
+    position: absolute;
+    left: -35px;
+    top: 6px;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--amber);
+    box-shadow: 0 0 0 4px rgba(232,163,23,0.2);
+  }
+  .road-item.done::before { background: var(--green); box-shadow: 0 0 0 4px rgba(74,210,149,0.2); }
+  .road-item h4 { font-size: 1rem; }
+  .road-item p { font-size: 0.85rem; color: var(--muted); margin-top: 4px; }
+  .badge {
+    display: inline-block;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    padding: 3px 8px;
+    margin-bottom: 6px;
+  }
+  .badge.done { background: rgba(74,210,149,0.15); color: var(--green); }
+  .badge.next { background: rgba(232,163,23,0.15); color: var(--amber); }
+  .badge.later { background: rgba(139,151,168,0.15); color: var(--muted); }
+
+  footer {
+    margin-top: 80px;
+    padding: 28px 0;
+    border-top: 1px solid var(--line);
+    font-size: 0.8rem;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  footer a { color: var(--cyan); text-decoration: none; }
+
+  /* Icons (inline SVG wrappers) */
+  svg.ico { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HERO -->
+  <header class="hero">
+    <div>
+      <div class="hero-kicker">PoC · Stock Recovery</div>
+      <h1 class="brand">SCAN<span>↔ CAD</span></h1>
+      <p class="hero-lead">
+        Reporte visual del pipeline: alinear una nube de puntos de una herramienta
+        desgastada con su CAD nominal (Bohrungen como datums) y colocar una pieza
+        nueva dentro del metal residual.
+      </p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="#viewer">▶ Ver etapas 3D</a>
+        <a class="btn btn-ghost" href="./isaac_scan/VIEW_SETUP.html">Isaac + RViz doc</a>
+        <a class="btn btn-ghost" href="#metrics">Ver métricas</a>
+      </div>
+      <div class="hero-stats">
+        <div class="stat"><b>{{HERO_SURFACE}} mm</b><span>Isaac loop surface RMSE</span></div>
+        <div class="stat"><b>{{HERO_DATUM}} mm</b><span>Datum RMSE (agujeros)</span></div>
+        <div class="stat"><b>{{HERO_PLACEMENTS}}</b><span>Placements factibles</span></div>
+      </div>
+    </div>
+
+    <div class="viewer-shell" id="viewer">
+      <div class="viewer-hint">drag · scroll · click etapas</div>
+      <canvas id="stage3d"></canvas>
+      <div class="viewer-hud">
+        <div class="stage-label" id="stageLabel">01 · CAD + Bohrungen</div>
+        <div class="stage-nav" id="stageNav"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- WHAT / WHY -->
+  <section id="why">
+    <div class="sec-head">
+      <div class="sec-num">01</div>
+      <h2 class="sec-title">EL PROBLEMA</h2>
+    </div>
+    <p class="sec-sub">
+      En lugar de tirar tooling de acero desgastado, queremos <strong style="color:var(--ink)">fresar una pieza nueva</strong>
+      desde el metal que queda. Eso exige dos fuentes de información que viven en
+      marcos de coordenadas distintos.
+    </p>
+
+    <div class="why-diagram">
+      <div class="why-box cad">
+        <svg class="ico" style="width:32px;height:32px;color:var(--cyan)" viewBox="0 0 24 24"><path d="M4 7l8-4 8 4-8 4-8-4z"/><path d="M4 7v10l8 4 8-4V7"/><path d="M12 11v10"/></svg>
+        <h4>CAD / STL nominal</h4>
+        <p>Geometría exacta + <strong style="color:var(--ink)">Bohrungen</strong> (agujeros de montaje). Datums fiables incluso si la cara funcional está gastada.</p>
+      </div>
+      <div class="why-arrow">→</div>
+      <div class="why-box scan">
+        <svg class="ico" style="width:32px;height:32px;color:var(--amber)" viewBox="0 0 24 24"><circle cx="8" cy="8" r="1.2" fill="currentColor" stroke="none"/><circle cx="14" cy="7" r="1.2" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="7" cy="14" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="13" r="1.2" fill="currentColor" stroke="none"/><circle cx="16" cy="17" r="1.2" fill="currentColor" stroke="none"/><circle cx="10" cy="18" r="1.2" fill="currentColor" stroke="none"/><path d="M3 3h4M3 3v4M21 3h-4M21 3v4M3 21h4M3 21v-4M21 21h-4M21 21v-4"/></svg>
+        <h4>Scan / point cloud</h4>
+        <p>Sobre real del scrap: <strong style="color:var(--ink)">envolvente de material restante</strong>. En el PoC es sintético; en producción vendrá de GOM (.asc).</p>
+      </div>
+      <div class="why-arrow">→</div>
+      <div class="why-box out">
+        <svg class="ico" style="width:32px;height:32px;color:var(--green)" viewBox="0 0 24 24"><path d="M12 3l7 4v6c0 4-3 7-7 8-4-1-7-4-7-8V7l7-4z"/><path d="M9 12l2 2 4-4"/></svg>
+        <h4>Placement</h4>
+        <p>Nueva pieza ⊂ stock residual <strong style="color:var(--ink)">∧</strong> limpia respecto a los volúmenes de agujero CAD.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PIPELINE FLOW -->
+  <section id="pipeline">
+    <div class="sec-head">
+      <div class="sec-num">02</div>
+      <h2 class="sec-title">LO QUE CONSTRUIMOS</h2>
+    </div>
+    <p class="sec-sub">
+      Loop sintético completo ({{BUILD_DATE}}): CAD → worn STL → Isaac 360° ({{ISAAC_VIEWS}} fotos,
+      {{ISAAC_PTS}} pts) → align wear-mask → métricas. Comparador CAD:
+      <a href="./CAD_COMPARE.html" style="color:var(--amber)">CAD_COMPARE.html</a> ·
+      <a href="./isaac_scan/VIEW_SETUP.html" style="color:var(--cyan)">VIEW_SETUP.html</a>.
+    </p>
+
+    <div class="flow" style="grid-template-columns: repeat(7, 1fr); margin-bottom: 24px;">
+      <div class="flow-step">
+        <h3>Isaac scan</h3>
+        <p>292 vistas depth, flip 180°, micro-huecos, PLY 280k.</p>
+        <span class="flow-tag">isaac_scan_worn.py</span>
+      </div>
+      <div class="flow-step">
+        <h3>Raw PNG</h3>
+        <p>584 imágenes RGB+depth en raw_views/.</p>
+        <span class="flow-tag">Galería</span>
+      </div>
+      <div class="flow-step">
+        <h3>ROS2 pub</h3>
+        <p>PLY → /isaac_scan/points.</p>
+        <span class="flow-tag">ros_publish_scan.py</span>
+      </div>
+      <div class="flow-step">
+        <h3>RViz</h3>
+        <p>Solo puntos 2px, submuestreo viz.</p>
+        <span class="flow-tag">isaac_scan.rviz</span>
+      </div>
+    </div>
+
+    <p class="sec-sub" style="margin-top:12px">
+      Desgaste sintético v2: <strong style="color:var(--amber)">−{{WEAR_PCT}}%</strong> volumen ·
+      {{WEAR_KANTEN}} cortes Kanten · {{WEAR_CHIPS}} micro-chips ·
+      <a href="./CAD_COMPARE.html" style="color:var(--amber)">CAD_COMPARE.html</a> ·
+      <code style="color:var(--cyan)">WEAR_SYNTHESIS.md</code>
+    </p>
+
+    <p class="sec-sub">
+      La escena 3D de arriba reproduce las etapas; etapa <strong style="color:var(--amber)">07</strong> = nube Isaac real embebida.
+    </p>
+
+    <div class="flow">
+      <div class="flow-step">
+        <div class="flow-ico"><svg class="ico" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="10"/><path d="M8 8V6a4 4 0 018 0v2"/></svg></div>
+        <h3>CAD synth</h3>
+        <p>Caja + shank + 4 Bohrungen asimétricos (evita ambigüedad 180°).</p>
+        <span class="flow-tag">STAGE 01</span>
+      </div>
+      <div class="flow-step">
+        <div class="flow-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M4 18l6-12 4 6 2-4 4 10H4z"/><path d="M3 20h18"/></svg></div>
+        <h3>Wear sim</h3>
+        <p>Kanten chamfer boolean + micro-chips. Misma pieza, −~0.2% vol.</p>
+        <span class="flow-tag">STAGE 02 · WEAR_SYNTHESIS.md</span>
+      </div>
+      <div class="flow-step">
+        <div class="flow-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4"/><path d="M16 8l2-2M8 16l-2 2"/></svg></div>
+        <h3>Misalign</h3>
+        <p>Rigid random transform. Ground truth conocido → métricas de pose.</p>
+        <span class="flow-tag">STAGE 03</span>
+      </div>
+      <div class="flow-step">
+        <div class="flow-ico"><svg class="ico" viewBox="0 0 24 24"><circle cx="8" cy="12" r="3"/><circle cx="16" cy="12" r="3"/><path d="M11 12h2M4 20h16"/></svg></div>
+        <h3>Datum coarse</h3>
+        <p>Centros de agujeros + permutaciones → transform inicial determinístico.</p>
+        <span class="flow-tag">STAGE 04</span>
+      </div>
+      <div class="flow-step">
+        <div class="flow-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M4 16l6-6 4 4 6-8"/><path d="M4 20h16"/></svg></div>
+        <h3>Point-to-plane</h3>
+        <p>ICP fino con normales (PCA) + trimmed residuals. No point-to-point puro.</p>
+        <span class="flow-tag">STAGE 05</span>
+      </div>
+      <div class="flow-step">
+        <div class="flow-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M7 7h6v10H7z"/><path d="M13 11h4v6h-4z"/><path d="M4 20h16"/></svg></div>
+        <h3>Place Teil</h3>
+        <p>Búsqueda de pose: dentro del scrap ∧ clearance a Bohrungen.</p>
+        <span class="flow-tag">STAGE 06</span>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>
+          <svg class="ico" style="width:22px;height:22px;color:var(--cyan)" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>
+          Artefactos generados
+        </h3>
+        <ul>
+          <li><code>isaac_scan/worn_isaac_scan.ply</code> — nube Isaac (~280k)</li>
+          <li><code>isaac_scan/raw_views/</code> — fotos por cámara</li>
+          <li><code>isaac_scan/synthetic_loop_report.json</code></li>
+          <li><code>01_original_cad.stl</code> — sólido nominal</li>
+          <li><code>02_worn_stock.stl</code> — scrap (Kanten + chips, <a href="./CAD_COMPARE.html" style="color:var(--amber)">comparar</a>)</li>
+          <li><code>wear_synthesis.json</code> — stats desgaste · <code>WEAR_SYNTHESIS.md</code></li>
+          <li><code>05_bohrungen_cad.stl</code> — tubos de agujero</li>
+          <li><code>VIEW_SETUP.html</code> — doc tabs CAD/Isaac/RViz</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>
+          <svg class="ico" style="width:22px;height:22px;color:var(--amber)" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          Decisiones de diseño
+        </h3>
+        <ul>
+          <li>Bohrungen <strong style="color:var(--ink)">asimétricos</strong> para romper simetría 180°.</li>
+          <li>Coarse por datums, no por overlap total de superficie.</li>
+          <li>Fine con <strong style="color:var(--ink)">point-to-plane</strong> + trim de outliers.</li>
+          <li>Métricas separadas: superficie · datum · pose vs ground truth.</li>
+          <li>Selección automática del método final por score compuesto.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- METRICS -->
+  <section id="metrics">
+    <div class="sec-head">
+      <div class="sec-num">03</div>
+      <h2 class="sec-title">ACCURACY · ÚLTIMA CORRIDA</h2>
+    </div>
+    <p class="sec-sub">
+      Números de <code style="color:var(--cyan)">synthetic_loop_report.json</code> ({{BUILD_DATE}}).
+      Scan Isaac + wear-mask align. Régimen actual: datum ~1 mm, surface ~3–4 mm (con ruido realista).
+    </p>
+
+    <div class="metric-row">
+      <div class="metric">
+        <div class="val warn">{{LOOP_SURFACE}}</div>
+        <div class="lbl">Surface RMSE Isaac loop (mm)</div>
+      </div>
+      <div class="metric">
+        <div class="val good">{{LOOP_DATUM}}</div>
+        <div class="lbl">Datum RMSE (mm)</div>
+      </div>
+      <div class="metric">
+        <div class="val good">{{LOOP_POSE_T}}</div>
+        <div class="lbl">Pose translation (mm)</div>
+      </div>
+      <div class="metric">
+        <div class="val good">{{LOOP_POSE_R}}°</div>
+        <div class="lbl">Pose rotation · {{LOOP_SUCCESS}}</div>
+      </div>
+    </div>
+
+    <div class="card" style="overflow-x:auto">
+      <h3>Isaac synthetic loop (última corrida)</h3>
+      <table class="cmp">
+        <thead>
+          <tr><th>Etapa</th><th>Resultado</th><th>Notas</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Isaac scan</td>
+            <td>{{ISAAC_PTS}} pts · {{ISAAC_VIEWS}} vistas</td>
+            <td>360° + flip · raw_views/*.png</td>
+          </tr>
+          <tr>
+            <td>Wear-mask align</td>
+            <td>datum {{LOOP_DATUM}} mm</td>
+            <td>benchmark_wear_mask · agujeros + superficie sana</td>
+          </tr>
+          <tr>
+            <td>Pose GT</td>
+            <td>{{LOOP_POSE_T}} mm · {{LOOP_POSE_R}}°</td>
+            <td>Success: {{LOOP_SUCCESS}}</td>
+          </tr>
+          <tr>
+            <td>Surface (con ruido)</td>
+            <td>{{LOOP_SURFACE}} mm</td>
+            <td>Micro-huecos + dropout — más realista que mesh perfecto</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card" style="overflow-x:auto; margin-top:18px">
+      <h3>Comparación métodos (pipeline.py clásico)</h3>
+      <table class="cmp">
+        <thead>
+          <tr>
+            <th>Método</th>
+            <th>Surface RMSE</th>
+            <th>Datum RMSE</th>
+            <th>Pose t / R</th>
+            <th>Notas</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Baseline (centroid + point-to-point ICP)</td>
+            <td>2.13 mm</td>
+            <td>1.07 mm</td>
+            <td>3.15 mm · 0.66°</td>
+            <td>Referencia</td>
+          </tr>
+          <tr>
+            <td>Robust (datums + trimmed + weights)</td>
+            <td>2.44 mm*</td>
+            <td>1.10 mm*</td>
+            <td>5.25 mm · 2.15°</td>
+            <td>*eval global; trim interno 0.59 mm</td>
+          </tr>
+          <tr>
+            <td>Point-to-plane desde baseline ★ final</td>
+            <td>2.44 mm</td>
+            <td>1.10 mm</td>
+            <td>—</td>
+            <td>Seleccionado por score; residual p2p 1.40 mm</td>
+          </tr>
+        </tbody>
+      </table>
+      <p style="margin-top:14px;font-size:0.85rem;color:var(--muted)">
+        ★ Método final: <strong style="color:var(--amber)">baseline + point-to-plane ICP</strong>.
+        El RMSE de superficie no bajó mágicamente: el wear sesga correspondencias.
+        Por eso el siguiente foco es <em>máscara de zona desgastada</em> + RANSAC de cilindros reales.
+      </p>
+    </div>
+  </section>
+
+  <!-- HOW ERROR IS MEASURED -->
+  <section id="error">
+    <div class="sec-head">
+      <div class="sec-num">04</div>
+      <h2 class="sec-title">¿DE DÓNDE SALE EL ERROR?</h2>
+    </div>
+    <p class="sec-sub">
+      No es un “margen mágico”. Hay tres mediciones independientes. Entenderlas es
+      clave para reportar a tu jefe sin vender precisión falsa.
+    </p>
+
+    <div class="error-stack">
+      <div class="error-item">
+        <div class="error-ico">
+          <svg class="ico" style="width:28px;height:28px" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/><path d="M7 7l10 10M17 7L7 17"/></svg>
+        </div>
+        <div>
+          <h4>1 · Pose error (ground truth sintético)</h4>
+          <p>
+            Nosotros aplicamos un rigid random <code>T_scan</code> a la nube “verdadera”.
+            Luego estimamos <code>T_align</code>. Comparamos <code>T_align</code> vs <code>inv(T_scan)</code>:
+            norma de traslación (mm) + ángulo de rotación (°) desde la traza de R.
+            <strong style="color:var(--ink)">Solo existe en el PoC</strong> — en GOM real no hay verdad absoluta.
+          </p>
+        </div>
+      </div>
+      <div class="error-item">
+        <div class="error-ico">
+          <svg class="ico" style="width:28px;height:28px" viewBox="0 0 24 24"><circle cx="8" cy="12" r="3"/><circle cx="16" cy="12" r="3"/><path d="M11 12h2"/></svg>
+        </div>
+        <div>
+          <h4>2 · Surface RMSE (nube ↔ nube CAD)</h4>
+          <p>
+            Tras alinear, cada punto del scan busca su nearest neighbor en una
+            nube muestreada del STL CAD (<code>cKDTree</code>). RMSE de esas distancias.
+            Proxy barato; no es distancia exacta punto→triángulo.
+          </p>
+        </div>
+      </div>
+      <div class="error-item">
+        <div class="error-ico">
+          <svg class="ico" style="width:28px;height:28px" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/></svg>
+        </div>
+        <div>
+          <h4>3 · Datum RMSE (Bohrungen)</h4>
+          <p>
+            Puntos de eje de agujero (scan) vs landmarks CAD. Mide qué tan bien
+            quedó el marco de montaje — lo más relevante para fixturing / NX.
+          </p>
+        </div>
+      </div>
+      <div class="error-item">
+        <div class="error-ico">
+          <svg class="ico" style="width:28px;height:28px" viewBox="0 0 24 24"><path d="M5 19V5h8v6h6v8H5z"/><path d="M9 19v-4h4"/></svg>
+        </div>
+        <div>
+          <h4>4 · “Margin” de placement ≠ accuracy de align</h4>
+          <p>
+            En <code>part_contained()</code>, score ≈ 1.0 significa “todos los probes están dentro del stock y fuera de agujeros”.
+            No mide milímetros de error de registro.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LITERATURE BRIDGE -->
+  <section id="lit">
+    <div class="sec-head">
+      <div class="sec-num">05</div>
+      <h2 class="sec-title">PUENTE CON LA LITERATURA</h2>
+    </div>
+    <p class="sec-sub">
+      Lo que transferimos de papers / thesis (carpeta <code style="color:var(--cyan)">literature/</code>) a este PoC.
+    </p>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Ghorbani / Khameneifar</h3>
+        <p>Máscara de regiones dañadas: no dejes que el desgaste tire el ICP. Nosotros usamos trim + pesos de datum como proxy.</p>
+      </div>
+      <div class="card">
+        <h3>一面两孔 (Jiang / Cai)</h3>
+        <p>Coarse determinístico plano + 2 agujeros. Nuestro coarse por centros de Bohrungen + permutaciones es la misma filosofía.</p>
+      </div>
+      <div class="card">
+        <h3>Feng / Zhang–Liou</h3>
+        <p>Tras align → volumen (missing/excess). Nuestro placement es el inverso: nestear dentro del residual.</p>
+      </div>
+      <div class="card">
+        <h3>Gap que cubrimos</h3>
+        <p>Literatura repara blades. Nosotros: <strong style="color:var(--ink)">datums intactos + cara gastada → colocar pieza nueva en scrap</strong>. Casi nadie publica eso.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROADMAP -->
+  <section id="next">
+    <div class="sec-head">
+      <div class="sec-num">06</div>
+      <h2 class="sec-title">ROADMAP · AUTO-DIRECCIÓN</h2>
+    </div>
+    <p class="sec-sub">Tu jefe te da libertad: esto es lo que puedes entregar semana a semana.</p>
+
+    <div class="roadmap">
+      <div class="road-item done">
+        <span class="badge done">DONE</span>
+        <h4>PoC sintético + Bohrungen + placement</h4>
+        <p>Meshes, nubes, HTML Plotly, report.json, documentación ALIGNMENT_UPGRADE_PLAN.md</p>
+      </div>
+      <div class="road-item done">
+        <span class="badge done">DONE</span>
+        <h4>Point-to-plane ICP nativo + comparación de métodos</h4>
+        <p>Normales PCA, trim, selección automática. Sin depender de Open3D (no instalable aquí).</p>
+      </div>
+      <div class="road-item">
+        <span class="badge next">NEXT</span>
+        <h4>Máscara de wear + multi-seed benchmark</h4>
+        <p>Excluir zona desgastada del fit. 30–50 seeds → media/σ de RMSE. Gate: datum &lt; 0.5 mm.</p>
+      </div>
+      <div class="road-item">
+        <span class="badge next">NEXT</span>
+        <h4>RANSAC cilindros en GOM .asc real</h4>
+        <p>Sustituir landmarks sintéticos por fit real de Bohrungen desde scan.</p>
+      </div>
+      <div class="road-item">
+        <span class="badge later">LATER</span>
+        <h4>STEP B-rep + export a NX</h4>
+        <p>Ejes exactos desde CAD, SDF containment, handoff CAM.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div>Stock Recovery PoC · Franco · 3dscanner/poc_stock_recovery</div>
+    <div>
+      <a href="./isaac_scan/VIEW_SETUP.html">VIEW_SETUP (tabs)</a> ·
+      <a href="./isaac_scan/raw_views/index.html">raw gallery</a> ·
+      <a href="./report.json">report.json</a> ·
+      <a href="./view_custom.html">Plotly clouds</a> ·
+      <a href="../ALIGNMENT_UPGRADE_PLAN.md">upgrade plan</a>
+    </div>
+  </footer>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const STAGES = [
+  { id: 0, label: "01 · CAD + Bohrungen", desc: "Nominal solid + mounting holes" },
+  { id: 1, label: "02 · Wear / residual stock", desc: "Kanten chamfer + micro-chips (mm)" },
+  { id: 2, label: "03 · Misaligned scan cloud", desc: "Random rigid offset" },
+  { id: 3, label: "04 · Datum coarse align", desc: "Hole centers → CAD frame" },
+  { id: 4, label: "05 · Point-to-plane refine", desc: "Normals + trimmed ICP" },
+  { id: 5, label: "06 · Place new Teil", desc: "Inside scrap ∧ clear holes" },
+  { id: 6, label: "07 · Isaac scan (real PLY)", desc: "280k pts · 292 views · embedded" },
+];
+
+const ISAAC_CLOUD_FLAT = {{ISAAC_CLOUD_JSON}};
+
+const HOLES = [
+  { x: -28, y: -12, r: 4 },
+  { x: -28, y: 11.2, r: 4 },
+  { x: 27, y: -12.4, r: 4 },
+  { x: 28.5, y: 12, r: 4 },
+];
+
+const canvas = document.getElementById("stage3d");
+const labelEl = document.getElementById("stageLabel");
+const navEl = document.getElementById("stageNav");
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setClearColor(0x000000, 0);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 500);
+camera.position.set(95, 70, 110);
+
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.target.set(0, 14, 0);
+controls.minDistance = 40;
+controls.maxDistance = 220;
+
+scene.add(new THREE.AmbientLight(0xb0c0d0, 0.55));
+const key = new THREE.DirectionalLight(0xffe0b0, 1.1);
+key.position.set(40, 80, 50);
+scene.add(key);
+const fill = new THREE.DirectionalLight(0x88ccee, 0.45);
+fill.position.set(-50, 20, -30);
+scene.add(fill);
+
+const grid = new THREE.GridHelper(140, 14, 0x2a3340, 0x1a222c);
+grid.position.y = 0;
+scene.add(grid);
+
+// Root groups per stage content
+const root = new THREE.Group();
+scene.add(root);
+
+function mat(color, opts = {}) {
+  return new THREE.MeshStandardMaterial({
+    color,
+    metalness: opts.metalness ?? 0.55,
+    roughness: opts.roughness ?? 0.4,
+    transparent: opts.transparent ?? false,
+    opacity: opts.opacity ?? 1,
+    emissive: opts.emissive ?? 0x000000,
+    emissiveIntensity: opts.emissiveIntensity ?? 0,
+    wireframe: opts.wireframe ?? false,
+  });
+}
+
+function makeCAD(worn = false) {
+  const g = new THREE.Group();
+  const bodyH = 28;
+  const body = new THREE.Mesh(
+    new THREE.BoxGeometry(80, 40, bodyH),
+    mat(worn ? 0x5a4a3a : 0x4a6a88, { metalness: 0.7, roughness: worn ? 0.42 : 0.35 })
+  );
+  body.position.set(0, 0, bodyH / 2);
+  g.add(body);
+
+  const shankR = 8;
+  const shankH = 22;
+  const shank = new THREE.Mesh(
+    new THREE.CylinderGeometry(shankR, shankR, shankH, 32),
+    mat(worn ? 0x6a5a4a : 0x5a7a9a, { metalness: 0.75, roughness: worn ? 0.38 : 0.3 })
+  );
+  shank.rotation.x = Math.PI / 2;
+  shank.position.set(0, 0, 28 + shankH / 2);
+  g.add(shank);
+
+  if (worn) {
+    const edgeHint = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(80.2, 40.2, bodyH), 12),
+      new THREE.LineBasicMaterial({ color: 0xe8a317, transparent: true, opacity: 0.35 })
+    );
+    edgeHint.position.copy(body.position);
+    g.add(edgeHint);
+  }
+
+  // holes as orange tubes
+  for (const h of HOLES) {
+    const tubeH = 28;
+    const tube = new THREE.Mesh(
+      new THREE.CylinderGeometry(h.r * 0.92, h.r * 0.92, tubeH, 20),
+      mat(0xe8a317, { metalness: 0.2, roughness: 0.5, emissive: 0xe8a317, emissiveIntensity: 0.15 })
+    );
+    tube.rotation.x = Math.PI / 2;
+    tube.position.set(h.x, h.y, tubeH / 2);
+    g.add(tube);
+  }
+
+  // rotate so Z-up CAD becomes Y-up Three
+  g.rotation.x = -Math.PI / 2;
+  return g;
+}
+
+function makeCloud(n, seed, offset = new THREE.Vector3(), spread = 1) {
+  const g = new THREE.Group();
+  const positions = new Float32Array(n * 3);
+  let s = seed;
+  const rand = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+  for (let i = 0; i < n; i++) {
+    // sample rough box + cylinder envelope
+    let x, y, z;
+    if (rand() < 0.75) {
+      x = (rand() - 0.5) * 80;
+      y = (rand() - 0.5) * 40;
+      z = rand() * 28;
+    } else {
+      const th = rand() * Math.PI * 2;
+      const r = rand() * 8;
+      x = Math.cos(th) * r;
+      y = Math.sin(th) * r;
+      z = 28 + rand() * 22;
+    }
+    x = x * spread + offset.x;
+    y = y * spread + offset.y;
+    z = z * spread + offset.z;
+    positions[i * 3] = x;
+    positions[i * 3 + 1] = y;
+    positions[i * 3 + 2] = z;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  const pts = new THREE.Points(
+    geo,
+    new THREE.PointsMaterial({ color: 0x3ecfcf, size: 0.55, sizeAttenuation: true })
+  );
+  g.add(pts);
+  g.rotation.x = -Math.PI / 2;
+  return g;
+}
+
+function makeIsaacCloud() {
+  const g = new THREE.Group();
+  const flat = ISAAC_CLOUD_FLAT;
+  if (!flat || flat.length < 9) return g;
+  const positions = new Float32Array(flat.length);
+  for (let i = 0; i < flat.length; i += 3) {
+    positions[i] = flat[i];
+    positions[i + 1] = flat[i + 2];
+    positions[i + 2] = -flat[i + 1];
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  g.add(new THREE.Points(geo, new THREE.PointsMaterial({ color: 0x3ecfcf, size: 0.45, sizeAttenuation: true })));
+  return g;
+}
+
+function makeCandidate(placed = false) {
+  const g = new THREE.Group();
+  const a = new THREE.Mesh(new THREE.BoxGeometry(22, 16, 7), mat(0xff5c4d, { metalness: 0.4, roughness: 0.45, emissive: 0xff5c4d, emissiveIntensity: 0.12 }));
+  a.position.set(0, 0, 3.5);
+  const b = new THREE.Mesh(new THREE.BoxGeometry(7, 16, 14), mat(0xff5c4d, { metalness: 0.4, roughness: 0.45, emissive: 0xff5c4d, emissiveIntensity: 0.12 }));
+  b.position.set(-7.5, 0, 10.5);
+  g.add(a); g.add(b);
+  if (placed) g.position.set(-16.2, -2, 0);
+  g.rotation.x = -Math.PI / 2;
+  if (placed) {
+    // after rotation, shift in world: approx placement
+    g.position.set(-16.2, 9.75, 2);
+  }
+  return g;
+}
+
+function makeArrows(fromMis = false) {
+  const g = new THREE.Group();
+  if (!fromMis) return g;
+  // visual cue: small axes at origin
+  const axes = new THREE.AxesHelper(18);
+  g.add(axes);
+  return g;
+}
+
+let current = 0;
+let auto = true;
+let lastSwitch = performance.now();
+
+function clearRoot() {
+  while (root.children.length) {
+    const o = root.children.pop();
+    o.traverse((c) => {
+      if (c.geometry) c.geometry.dispose();
+      if (c.material) {
+        if (Array.isArray(c.material)) c.material.forEach((m) => m.dispose());
+        else c.material.dispose();
+      }
+    });
+  }
+}
+
+function showStage(i) {
+  current = i;
+  clearRoot();
+  labelEl.textContent = STAGES[i].label;
+  [...navEl.children].forEach((b, idx) => b.classList.toggle("active", idx === i));
+
+  if (i === 0) {
+    root.add(makeCAD(false));
+  } else if (i === 1) {
+    const cad = makeCAD(false);
+    cad.traverse((c) => { if (c.material && c.material.opacity !== undefined) { c.material.transparent = true; c.material.opacity = 0.18; } });
+    root.add(cad);
+    root.add(makeCAD(true));
+  } else if (i === 2) {
+    root.add(makeCAD(true));
+    const cloud = makeCloud(2200, 42, new THREE.Vector3(12, -8, 6), 1);
+    cloud.rotation.z = 0.35;
+    cloud.rotation.y = 0.2;
+    root.add(cloud);
+  } else if (i === 3) {
+    root.add(makeCAD(false));
+    const cloud = makeCloud(1800, 7, new THREE.Vector3(2, 1, 1), 1);
+    // highlight hole markers
+    for (const h of HOLES) {
+      const m = new THREE.Mesh(
+        new THREE.SphereGeometry(1.6, 12, 12),
+        mat(0xe8a317, { emissive: 0xe8a317, emissiveIntensity: 0.5, metalness: 0.1, roughness: 0.4 })
+      );
+      m.position.set(h.x, 14, -h.y); // after CAD orientation approx
+      root.add(m);
+    }
+    root.add(cloud);
+  } else if (i === 4) {
+    const cad = makeCAD(false);
+    cad.traverse((c) => {
+      if (c.isMesh && c.material) {
+        c.material = c.material.clone();
+        c.material.transparent = true;
+        c.material.opacity = 0.35;
+        c.material.wireframe = false;
+      }
+    });
+    root.add(cad);
+    root.add(makeCloud(2400, 99, new THREE.Vector3(0.3, 0.2, 0.2), 1));
+    // normal sticks (decorative)
+    for (let k = 0; k < 18; k++) {
+      const dir = new THREE.Vector3((Math.random()-0.5), 1, (Math.random()-0.5)).normalize();
+      const origin = new THREE.Vector3((Math.random()-0.5)*50, 10 + Math.random()*20, (Math.random()-0.5)*25);
+      const arrow = new THREE.ArrowHelper(dir, origin, 6, 0x3ecfcf, 1.5, 1.2);
+      root.add(arrow);
+    }
+  } else if (i === 5) {
+    root.add(makeCAD(true));
+    root.add(makeCandidate(true));
+  } else if (i === 6) {
+    root.add(makeCAD(true));
+    root.add(makeIsaacCloud());
+  }
+
+  root.add(makeArrows(i === 2));
+}
+
+STAGES.forEach((s, i) => {
+  const b = document.createElement("button");
+  b.className = "stage-btn" + (i === 0 ? " active" : "");
+  b.textContent = String(i + 1).padStart(2, "0");
+  b.title = s.label;
+  b.addEventListener("click", () => { auto = false; showStage(i); });
+  navEl.appendChild(b);
+});
+
+function resize() {
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener("resize", resize);
+resize();
+showStage(0);
+
+function animate(t) {
+  requestAnimationFrame(animate);
+  if (auto && t - lastSwitch > 3200) {
+    lastSwitch = t;
+    showStage((current + 1) % STAGES.length);
+  }
+  root.rotation.y = Math.sin(t * 0.00015) * 0.08;
+  controls.update();
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(animate);
+
+// pause autoplay on interaction
+canvas.addEventListener("pointerdown", () => { auto = false; });
+</script>
+</body>
+</html>

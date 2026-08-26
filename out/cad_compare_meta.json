@@ -1,0 +1,43 @@
+{
+  "original_vol_mm3": 88417.11140757217,
+  "original_vol_analytical_mm3": 88393.62842102152,
+  "export_preset": "kanten",
+  "variants": {
+    "kanten": {
+      "label": "Kanten + caras + esquina",
+      "wear_pct": 0.8613728549314636,
+      "vol_worn": 87655.51041079283,
+      "corner": [
+        40.0,
+        -20.0,
+        28.0
+      ]
+    },
+    "light": {
+      "label": "Suave (caras + Kanten)",
+      "wear_pct": 0.2948423651987775,
+      "vol_worn": 88156.42030505765,
+      "corner": null
+    },
+    "corner_stone": {
+      "label": "Chunk esquina (piedra)",
+      "wear_pct": 0.25186998520115855,
+      "vol_worn": 88194.41524215463,
+      "corner": [
+        40.0,
+        -20.0,
+        28.0
+      ]
+    },
+    "mixed": {
+      "label": "Mixto (todo)",
+      "wear_pct": 0.4415879452484006,
+      "vol_worn": 88026.67210205949,
+      "corner": [
+        40.0,
+        -20.0,
+        28.0
+      ]
+    }
+  }
+}

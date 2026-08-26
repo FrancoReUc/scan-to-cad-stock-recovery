@@ -1,0 +1,28 @@
+{
+  "technique": "Kanten + caras + esquina",
+  "preset": "kanten",
+  "preset_desc": "Cubo: Kanten, mordiscos en caras planas y chunk en una esquina",
+  "seed": 42,
+  "n_cutters_total": 140,
+  "n_chips_plate": 8,
+  "n_chips_shank": 3,
+  "n_face_patches": 6,
+  "corner_stone_at": [
+    40.0,
+    -20.0,
+    28.0
+  ],
+  "kanten_radius_mm": [
+    0.2,
+    1.1
+  ],
+  "chip_radius_mm": [
+    0.15,
+    0.55
+  ],
+  "original_vol_mm3": 88417.11140757217,
+  "worn_vol_mm3": 87655.53086382798,
+  "wear_pct": 0.8613497224915778,
+  "components": 3,
+  "watertight": false
+}

@@ -1,0 +1,116 @@
+{
+  "units": "mm",
+  "concept": {
+    "cad_provides": "exact Bohrungen / mounting datums + nominal solid",
+    "scan_provides": "real worn envelope (remaining stock)",
+    "placement_needs_both": "new Teil must lie inside scan envelope and clear CAD hole volumes"
+  },
+  "bohrungen": [
+    {
+      "id": "B1",
+      "xy": [
+        -28.0,
+        -12.0
+      ],
+      "radius": 4.0
+    },
+    {
+      "id": "B2",
+      "xy": [
+        -28.0,
+        11.2
+      ],
+      "radius": 4.0
+    },
+    {
+      "id": "B3",
+      "xy": [
+        27.0,
+        -12.4
+      ],
+      "radius": 4.0
+    },
+    {
+      "id": "B4",
+      "xy": [
+        28.5,
+        12.0
+      ],
+      "radius": 4.0
+    }
+  ],
+  "hole_clearance_mm": 1.5,
+  "original_volume_mm3": 88393.62842102152,
+  "worn_volume_mm3": 74131.77010410817,
+  "material_lost_pct": 16.13448680823881,
+  "baseline_alignment": {
+    "surface_rmse_mm": 2.1316080353825018,
+    "datum_rmse_mm": 1.066198677708158,
+    "pose_translation_error_mm": 3.149843325888108,
+    "pose_rotation_error_deg": 0.6554275076886991,
+    "method": "centroid init + plain ICP"
+  },
+  "robust_alignment": {
+    "surface_trimmed_rmse_mm": 0.5936282265381952,
+    "datum_rmse_mm": 1.087920453795621,
+    "surface_eval_rmse_mm": 2.4362984841579354,
+    "datum_eval_rmse_mm": 1.0953801543246002,
+    "trim_ratio": 0.65,
+    "datum_weight": 8.0,
+    "surface_points_kept": 5850,
+    "point_to_plane_refine_rmse_mm": 1.105512109926196,
+    "pose_translation_error_mm": 5.248946132676878,
+    "pose_rotation_error_deg": 2.154193138250985,
+    "method": "datum-permutation coarse + weighted trimmed ICP + point-to-plane refine"
+  },
+  "point_to_plane_from_baseline": {
+    "point_to_plane_rmse_mm": 1.4007661805453093,
+    "surface_eval_rmse_mm": 2.4362984841579354,
+    "datum_eval_rmse_mm": 1.0953801543246002,
+    "method": "plain point-to-plane ICP initialized from baseline"
+  },
+  "final_selected_method": "baseline + point-to-plane ICP",
+  "n_feasible_placements": 329,
+  "best_placement": {
+    "yaw_deg": 0.0,
+    "centroid": [
+      -16.2,
+      -2.0,
+      9.75
+    ],
+    "margin_mm": 1.0,
+    "clears_bohrungen": true,
+    "T": [
+      [
+        1.0,
+        0.0,
+        0.0,
+        -13.105893536121672
+      ],
+      [
+        0.0,
+        1.0,
+        0.0,
+        -2.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0,
+        3.3621673003802277
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ]
+  },
+  "next_steps": [
+    "Detect real hole circles in GOM cloud (RANSAC cylinders/circles)",
+    "Register to STEP hole axes from Spiegeleinsatz CAD",
+    "Switch fine stage to point-to-plane residuals with normal consistency",
+    "Use worn envelope SDF for strict containment before CAM"
+  ]
+}
