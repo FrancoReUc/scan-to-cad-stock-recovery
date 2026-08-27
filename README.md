@@ -66,8 +66,13 @@ python3 run_synthetic_loop.py
 pip install -r requirements.txt
 
 python3 pipeline.py              # STLs + alignment demo
-python3 build_cad_compare.py     # worn variants (local HTML viewer, not in repo)
+python3 build_cad_compare.py     # worn variants + CAD_COMPARE.html viewer
 ```
+
+Open the side-by-side viewer (English, in-repo):
+
+- [`CAD_COMPARE.html`](CAD_COMPARE.html) — original vs worn, synced orbit, wear presets
+
 
 **Requirements:** Python 3.10+, `numpy`, `scipy`, `trimesh`, `matplotlib`, `manifold3d`  
 **For scanning:** NVIDIA Isaac Sim
