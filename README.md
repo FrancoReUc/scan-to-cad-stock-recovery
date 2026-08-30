@@ -105,3 +105,9 @@ out/                     # STLs + scan output (partially tracked)
 ```
 
 HTML viewers and reports are generated locally and gitignored.
+
+---
+
+## License
+
+MIT. See [LICENSE](LICENSE).
