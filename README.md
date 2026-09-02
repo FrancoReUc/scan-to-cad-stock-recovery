@@ -24,7 +24,7 @@ Personal project — I'm interested in what happens when you take **nominal CAD*
 
 2. **Worn stock** — same geometry with synthetic wear (face scallops, chipped edges, partial hole damage). Presets in `make_worn_stock()`.
 
-3. **Scan with Isaac Sim** — this is the core of the capture side. `isaac_scan_worn.py` loads the worn STL into Isaac Sim, spins ~280 camera views around the part (plus a flipped pass for the underside), fuses depth frames into a dense point cloud with realistic noise and dropout. See [`ISAAC_SCAN.md`](ISAAC_SCAN.md).
+3. **Scan with Isaac Sim** — this is the core of the capture side. `isaac_scan_worn.py` loads the worn STL into Isaac Sim, spins ~280 camera views around the part (plus a flipped pass for the underside), fuses depth frames into a dense point cloud with realistic noise and dropout.
 
 4. **Align scan → CAD** — mounting holes anchor the registration even when faces are worn. Coarse match on hole centers, then robust trimmed ICP, then point-to-plane refine.
 
@@ -99,7 +99,6 @@ pipeline.py              # CAD, wear, alignment, placement
 isaac_scan_worn.py       # Isaac Sim 360° scanner  ← main scan path
 run_synthetic_loop.py    # wear → Isaac scan → align → metrics
 build_cad_compare.py     # STL export + local viewer
-ISAAC_SCAN.md            # scan parameters & setup
 WEAR_SYNTHESIS.md        # wear model
 out/                     # STLs + scan output (partially tracked)
 ```

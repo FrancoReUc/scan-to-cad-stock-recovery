@@ -29,3 +29,9 @@ out/isaac_scan_run*.log
 !out/*.stl
 !out/*.json
 !out/*.png
+
+# Local notes / Spanish docs / Cursor (not for public repo)
+ISAAC_SCAN.md
+ALIGNMENT_UPGRADE_PLAN.md
+cursor*.md
+*PALABRAS*
