@@ -2,6 +2,8 @@
 
 Personal project — I'm interested in what happens when you take **nominal CAD**, scan a **worn real part**, and try to figure out what you can still make from the leftover stock.
 
+![Nominal CAD, worn part, Isaac Sim scan frames, point cloud and the new part placed inside the worn stock](docs/scan_to_cad.gif)
+
 ---
 
 ## How it works
