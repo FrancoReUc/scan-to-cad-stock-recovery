@@ -112,3 +112,7 @@ HTML viewers and reports are generated locally and gitignored.
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+**Keywords:** scan-to-CAD, 3D scanning, point cloud registration, ICP, reverse
+engineering, worn tooling, remanufacturing, stock recovery, Isaac Sim,
+synthetic data, CAD, manufacturing.
