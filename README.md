@@ -2,7 +2,21 @@
 
 Personal project — I'm interested in what happens when you take **nominal CAD**, scan a **worn real part**, and try to figure out what you can still make from the leftover stock.
 
-![Nominal CAD, worn part, Isaac Sim scan frames, point cloud and the new part placed inside the worn stock](docs/scan_to_cad.gif)
+![Nominal CAD, worn part, Isaac Sim scan frames and point cloud](docs/scan_to_cad.gif)
+
+---
+
+## Status: work in progress
+
+| Part | State |
+|------|-------|
+| Synthetic wear on a parametric part | works |
+| Isaac Sim 360° scan to point cloud | works |
+| STL from the scan | goal, not achieved yet |
+| Alignment of the scan to the nominal CAD | experimental, not working reliably yet |
+| Placing a new part inside the worn stock | experimental, not working reliably yet |
+
+The sections below describe the intended pipeline, including the parts that are not finished.
 
 ---
 
@@ -46,7 +60,7 @@ The pipeline is built around **Isaac Sim as the scanner**, not a hand-wavy “pr
 | Views | ~280 captures, multi-elevation orbit |
 | Flip pass | part rotated 180° to scan the bottom face |
 | Realism | Gaussian noise, random dropout, depth holes, outliers |
-| Loop | `run_synthetic_loop.py` wires scan → align → metrics end-to-end |
+| Loop | `run_synthetic_loop.py` chains scan → align → metrics (experimental) |
 
 Run inside the Isaac Sim container:
 
